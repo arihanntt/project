@@ -158,13 +158,13 @@ function LoginForm() {
 
                 {error && <div className="error-box">{error}</div>}
 
-                <button type="submit" disabled={busy} className="btn btn-dark btn-lg" style={{ width: '100%' }}>
+                <button type="submit" disabled={busy} className="btn btn-primary btn-lg" style={{ width: '100%' }}>
                   {busy ? 'Signing in…' : 'Sign in'}
                 </button>
 
                 <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '13px', color: 'var(--text-secondary)', paddingTop: '6px' }}>
                   <Link href="/auth/forgot-password" style={{ color: 'var(--text-secondary)' }}>Forgot password?</Link>
-                  <Link href="/auth/signup" style={{ color: 'var(--text-primary)', fontWeight: 600 }}>Create account</Link>
+                  <Link href="/auth/signup" style={{ color: 'var(--accent)', fontWeight: 600 }}>Create account</Link>
                 </div>
               </form>
             ) : !useBackup ? (
@@ -190,7 +190,7 @@ function LoginForm() {
 
                 {error && <div className="error-box">{error}</div>}
 
-                <button type="submit" disabled={busy} className="btn btn-dark btn-lg" style={{ width: '100%' }}>
+                <button type="submit" disabled={busy} className="btn btn-primary btn-lg" style={{ width: '100%' }}>
                   {busy ? 'Verifying…' : 'Verify code'}
                 </button>
 

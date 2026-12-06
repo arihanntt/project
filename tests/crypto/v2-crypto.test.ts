@@ -97,7 +97,11 @@ describe('AEAD KAT (RFC 8439 ChaCha20-Poly1305) & AES-GCM', () => {
 });
 
 describe('Versioned Container v2 (chunked AEAD + compression + stego envelope)', () => {
-  for (const alg of [AeadAlgorithm.Aes256Gcm, AeadAlgorithm.ChaCha20Poly1305]) {
+  for (const alg of [
+    AeadAlgorithm.Aes256Gcm,
+    AeadAlgorithm.ChaCha20Poly1305,
+    AeadAlgorithm.XChaCha20Poly1305,
+  ]) {
     it(`round-trips multi-chunk compressed payload with alg=${alg}`, async () => {
       // Mix random + compressible bytes so compressed output still spans multiple 1 KiB chunks
       const plaintext = new Uint8Array(4096);

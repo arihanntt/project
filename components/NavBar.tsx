@@ -2,102 +2,173 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { useEffect, useState } from 'react';
 import { useVault } from '@/lib/vault/vault-context';
 
-const NAV_PRIMARY = [
+const PRIMARY_NAV = [
   { href: '/studio', label: 'Studio' },
   { href: '/encode', label: 'Encode' },
   { href: '/decode', label: 'Decode' },
-  { href: '/forensics', label: 'Forensics' },
   { href: '/vault', label: 'Vault' },
+  { href: '/sharing', label: 'Sharing' },
   { href: '/dashboard', label: 'Dashboard' },
 ];
 
-const NAV_UTILITY = [
-  { href: '/wiki', label: 'Wiki' },
-  { href: '/security', label: 'Security' },
-];
-
-function NavLink({ href, label, pathname }: { href: string; label: string; pathname: string }) {
-  const active = pathname === href || (href !== '/' && pathname.startsWith(`${href}/`));
-  return (
-    <Link href={href} className={`nav-link${active ? ' active' : ''}`} style={{ fontSize: '13px', padding: '4px 6px' }}>
-      {label}
-    </Link>
-  );
-}
-
 export default function NavBar() {
   const pathname = usePathname();
-  const [scrolled, setScrolled] = useState(false);
-  const { user, isUnlocked, panicLock, t } = useVault();
+  const { isUnlocked, panicLock, user, authChecked } = useVault();
 
-  const navPrimary = [
-    { href: '/studio', label: t.nav.studio },
-    { href: '/encode', label: t.nav.encode },
-    { href: '/decode', label: t.nav.decode },
-    { href: '/forensics', label: t.nav.forensics },
-    { href: '/vault', label: t.nav.vault },
-    { href: '/dashboard', label: t.nav.dashboard },
-  ];
-
-  const navUtility = [
-    { href: '/wiki', label: t.nav.wiki },
-    { href: '/security', label: t.nav.security },
-  ];
-
-  useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 12);
-    window.addEventListener('scroll', onScroll, { passive: true });
-    onScroll();
-    return () => window.removeEventListener('scroll', onScroll);
-  }, []);
+  const openCommandPalette = () => {
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', ctrlKey: true }));
+  };
 
   return (
-    <header className={`nav-root${scrolled ? ' scrolled' : ''}`} style={{ height: '56px' }}>
-      <div className="nav-inner" style={{ height: '56px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '14px', overflowX: 'auto' }}>
-          <Link href="/" className="nav-wordmark" aria-label="StealthDrop home" style={{ fontSize: '15px', marginRight: '4px' }}>
+    <header
+      style={{
+        position: 'sticky',
+        top: 0,
+        zIndex: 50,
+        height: '60px',
+        background: 'var(--bg)',
+        borderBottom: '3px solid var(--ink)',
+      }}
+    >
+      <div
+        style={{
+          maxWidth: 'var(--page-max)',
+          height: '100%',
+          margin: '0 auto',
+          padding: '0 var(--page-px)',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: '12px',
+        }}
+      >
+        <Link
+          href="/"
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: '10px',
+            textDecoration: 'none',
+            flexShrink: 0,
+          }}
+        >
+          <span
+            style={{
+              width: '28px',
+              height: '28px',
+              background: 'var(--accent)',
+              color: 'var(--ink)',
+              border: '2px solid var(--ink)',
+              boxShadow: '2px 2px 0 var(--ink)',
+              display: 'inline-flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              fontFamily: 'var(--mono)',
+              fontSize: '11px',
+              fontWeight: 700,
+            }}
+          >
+            SD
+          </span>
+          <span
+            style={{
+              fontFamily: 'var(--sans)',
+              fontWeight: 700,
+              fontSize: '16px',
+              letterSpacing: '-0.03em',
+              textTransform: 'uppercase',
+              color: 'var(--ink)',
+            }}
+          >
             StealthDrop
-          </Link>
-          <nav className="nav-links" aria-label="Primary navigation" style={{ gap: '4px' }}>
-            {navPrimary.map((n) => (
-              <NavLink key={n.href} href={n.href} label={n.label} pathname={pathname} />
-            ))}
-          </nav>
-        </div>
+          </span>
+        </Link>
 
-        <nav className="nav-links nav-links-right" aria-label="Account and utilities" style={{ alignItems: 'center', gap: '6px' }}>
-          {navUtility.map((n) => (
-            <NavLink key={n.href} href={n.href} label={n.label} pathname={pathname} />
-          ))}
+        <nav
+          aria-label="Primary"
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: '6px',
+            overflowX: 'auto',
+            scrollbarWidth: 'none',
+          }}
+        >
+          {PRIMARY_NAV.map((item) => {
+            const active =
+              pathname === item.href || pathname.startsWith(`${item.href}/`);
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                aria-current={active ? 'page' : undefined}
+                style={{
+                  padding: '5px 10px',
+                  fontSize: '12.5px',
+                  fontWeight: 700,
+                  textTransform: 'uppercase',
+                  letterSpacing: '0.02em',
+                  color: 'var(--ink)',
+                  background: active ? 'var(--accent)' : 'transparent',
+                  border: active ? '2px solid var(--ink)' : '2px solid transparent',
+                  boxShadow: active ? '2px 2px 0 var(--ink)' : 'none',
+                  textDecoration: 'none',
+                  whiteSpace: 'nowrap',
+                }}
+              >
+                {item.label}
+              </Link>
+            );
+          })}
+        </nav>
+
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: '8px',
+            flexShrink: 0,
+          }}
+        >
+          <button
+            type="button"
+            onClick={openCommandPalette}
+            aria-label="Open command palette"
+            className="btn btn-outline btn-sm"
+            style={{ fontFamily: 'var(--mono)', fontSize: '11px', padding: '5px 8px' }}
+          >
+            ⌘K
+          </button>
+
           {isUnlocked && (
             <button
               type="button"
               onClick={panicLock}
-              title="Panic Lock Vault"
-              className="btn btn-outline btn-sm"
-              style={{ color: 'var(--danger)', borderColor: 'var(--danger)' }}
+              className="btn btn-danger-outline btn-sm"
             >
-              {t.nav.lock}
+              Lock
             </button>
           )}
-          <button
-            type="button"
-            onClick={() => window.dispatchEvent(new Event('stealthdrop:open-palette'))}
-            aria-label="Open command palette"
-            className="btn btn-ghost btn-sm"
-            style={{ fontFamily: 'var(--mono)' }}
-          >
-            ⌘K
-          </button>
-          {!user && (
-            <Link href="/auth/login" className="btn btn-dark btn-sm">
-              {t.nav.signIn}
+
+          {authChecked && !user && (
+            <Link href="/auth/login" className="btn btn-primary btn-sm">
+              Sign in
             </Link>
           )}
-        </nav>
+
+          {authChecked && user && (
+            <Link
+              href="/settings"
+              aria-label="Account settings"
+              className="btn btn-outline btn-sm"
+              style={{ fontFamily: 'var(--mono)', fontSize: '11px' }}
+            >
+              Account
+            </Link>
+          )}
+        </div>
       </div>
     </header>
   );

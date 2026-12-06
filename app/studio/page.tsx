@@ -394,6 +394,7 @@ export default function StudioPage() {
                     <select value={alg} onChange={(e) => setAlg(Number(e.target.value) as AeadAlgorithm)} className="input" style={{ width: 'auto', padding: '6px 10px', fontSize: '12px' }}>
                       <option value={AeadAlgorithm.Aes256Gcm}>AES-256-GCM (Standard)</option>
                       <option value={AeadAlgorithm.ChaCha20Poly1305}>ChaCha20-Poly1305 (Fast mobile)</option>
+                      <option value={AeadAlgorithm.XChaCha20Poly1305}>XChaCha20-Poly1305 (24-byte nonce)</option>
                     </select>
                   )}
                   <select value={ecc} onChange={(e) => setEcc(e.target.value as EccLevel)} className="input" style={{ width: 'auto', padding: '6px 10px', fontSize: '12px' }}>

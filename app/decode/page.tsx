@@ -3,6 +3,8 @@
 import { useState } from 'react';
 import DropZone from '@/components/DropZone';
 import ProcessingTimeline from '@/components/ProcessingTimeline';
+import WorkflowStepper from '@/components/WorkflowStepper';
+import PipelineDiagram from '@/components/PipelineDiagram';
 import type { ImageInfo, ProcessStep } from '@/types';
 import { decode } from '@/lib/steganography/lsb';
 import { fileToImageData, pngBytesToDataUrl } from '@/lib/image/utils';
@@ -72,32 +74,40 @@ export default function DecodePage() {
     <div style={{ background: 'var(--bg-subtle)', minHeight: 'calc(100vh - 60px)' }}>
 
       {/* ── Page header */}
-      <div style={{ background: '#fff', borderBottom: '1px solid var(--border)' }}>
-        <div style={{ maxWidth: 'var(--page-max)', margin: '0 auto', padding: '32px var(--page-px)' }}>
+      <div style={{ background: 'var(--bg)', borderBottom: '3px solid var(--ink)' }}>
+        <div style={{ maxWidth: 'var(--page-max)', margin: '0 auto', padding: '28px var(--page-px)' }}>
           <div style={{ marginBottom: '10px' }}>
-            <span style={{ fontFamily: 'var(--mono)', fontSize: '11px', fontWeight: 500, color: 'var(--text-muted)', background: 'var(--bg-muted)', padding: '3px 10px', borderRadius: '4px' }}>02</span>
+            <span className="badge" style={{ background: 'var(--accent)', color: 'var(--ink)' }}>02 · DECODE</span>
           </div>
-          <h1 style={{ fontFamily: 'var(--serif)', fontWeight: 800, fontSize: 'clamp(32px, 5vw, 52px)', letterSpacing: '-0.04em', color: 'var(--text-primary)', lineHeight: 1.0 }}>
+          <h1 className="display" style={{ fontSize: 'clamp(32px, 5vw, 52px)', color: 'var(--ink)' }}>
             Extract a payload
           </h1>
-          <p style={{ fontFamily: 'var(--sans)', fontSize: '15px', color: 'var(--text-secondary)', marginTop: '10px', lineHeight: 1.6 }}>
+          <p style={{ fontFamily: 'var(--sans)', fontSize: '15px', fontWeight: 500, color: 'var(--text-secondary)', marginTop: '10px', lineHeight: 1.6 }}>
             Authenticate with your password to decrypt and reveal the hidden message.
           </p>
+          <WorkflowStepper
+            items={[
+              { label: 'Stego PNG', state: img ? 'done' : 'active' },
+              { label: 'Key', state: pw ? 'done' : img ? 'active' : 'pending' },
+              { label: 'Extract', state: done ? 'done' : img && pw ? 'active' : 'pending' },
+            ]}
+          />
         </div>
       </div>
 
       {/* ── Content */}
-      <div style={{ maxWidth: 'var(--page-max)', margin: '0 auto', padding: '32px var(--page-px)' }}>
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 340px', gap: '24px', alignItems: 'start' }}>
+      <div style={{ maxWidth: 'var(--page-max)', margin: '0 auto', padding: '28px var(--page-px)', display: 'flex', flexDirection: 'column', gap: '24px' }}>
+        <PipelineDiagram steps={steps} mode="decode" />
+        <div className="workspace-grid">
 
           {/* Left column */}
           <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
 
             {/* Image upload */}
-            <div style={{ background: '#fff', border: '1px solid var(--border)', borderRadius: '12px', overflow: 'hidden' }}>
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '18px 24px', borderBottom: '1px solid var(--border)', background: 'var(--bg-subtle)' }}>
-                <span style={{ fontFamily: 'var(--sans)', fontSize: '15px', fontWeight: 700, color: 'var(--text-primary)', letterSpacing: '-0.02em' }}>StealthDrop image</span>
-                <span style={{ fontFamily: 'var(--sans)', fontSize: '12px', color: 'var(--text-muted)' }}>Must be original — unmodified PNG</span>
+            <div className="card">
+              <div className="card-header">
+                <span style={{ fontFamily: 'var(--sans)', fontSize: '15px', fontWeight: 700, color: 'var(--ink)', textTransform: 'uppercase' }}>StealthDrop image</span>
+                <span style={{ fontFamily: 'var(--mono)', fontSize: '11px', fontWeight: 700, color: 'var(--text-muted)' }}>ORIGINAL PNG</span>
               </div>
               <div style={{ padding: '20px' }}>
                 <DropZone
@@ -113,17 +123,18 @@ export default function DecodePage() {
             </div>
 
             {/* Password */}
-            <div style={{ background: '#fff', border: '1px solid var(--border)', borderRadius: '12px', overflow: 'hidden' }}>
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '18px 24px', borderBottom: '1px solid var(--border)', background: 'var(--bg-subtle)' }}>
-                <span style={{ fontFamily: 'var(--sans)', fontSize: '15px', fontWeight: 700, color: 'var(--text-primary)', letterSpacing: '-0.02em' }}>Password</span>
+            <div className="card">
+              <div className="card-header">
+                <span style={{ fontFamily: 'var(--sans)', fontSize: '15px', fontWeight: 700, color: 'var(--ink)', textTransform: 'uppercase' }}>Password</span>
                 <button
                   onClick={() => setShowPw(!showPw)}
-                  style={{ background: 'none', border: 'none', fontFamily: 'var(--sans)', fontSize: '13px', fontWeight: 500, color: 'var(--text-muted)', cursor: 'pointer', padding: '4px 8px', borderRadius: '4px' }}
+                  className="btn btn-ghost btn-sm"
                 >
                   {showPw ? 'Hide' : 'Show'}
                 </button>
               </div>
               <div style={{ padding: '20px' }}>
+                <label htmlFor="decode-pw" className="sr-only">Decryption password</label>
                 <input
                   id="decode-pw"
                   type={showPw ? 'text' : 'password'}
@@ -150,8 +161,8 @@ export default function DecodePage() {
               id="decode-btn"
               onClick={run}
               disabled={busy || !img || !pw}
-              className="btn btn-dark btn-lg"
-              style={{ borderRadius: '8px', width: '100%' }}
+              className="btn btn-primary btn-lg"
+              style={{ width: '100%' }}
             >
               {busy ? 'Decrypting…' : 'Extract payload →'}
             </button>
@@ -165,18 +176,18 @@ export default function DecodePage() {
                 </div>
 
                 {textOut !== null && (
-                  <div style={{ background: '#fff', border: '1px solid var(--border)', borderRadius: '12px', overflow: 'hidden' }}>
-                    <div style={{ padding: '18px 24px', borderBottom: '1px solid var(--border)', background: 'var(--bg-subtle)' }}>
-                      <span style={{ fontFamily: 'var(--sans)', fontSize: '15px', fontWeight: 700, color: 'var(--text-primary)', letterSpacing: '-0.02em' }}>
+                  <div className="card">
+                    <div className="card-header">
+                      <span style={{ fontFamily: 'var(--sans)', fontSize: '15px', fontWeight: 700, color: 'var(--ink)', textTransform: 'uppercase' }}>
                         {isDecoy ? 'Decoy message' : 'Secret message'}
                       </span>
                     </div>
                     <div style={{ padding: '20px', display: 'flex', flexDirection: 'column', gap: '14px' }}>
                       <div style={{
                         fontFamily: 'var(--sans)', fontSize: '16px', lineHeight: 1.75,
-                        color: 'var(--text-primary)', whiteSpace: 'pre-wrap', wordBreak: 'break-word',
-                        background: 'var(--bg-subtle)', borderRadius: '8px', padding: '18px 20px',
-                        border: '1px solid var(--border)',
+                        color: 'var(--ink)', whiteSpace: 'pre-wrap', wordBreak: 'break-word',
+                        background: 'var(--bg-muted)', padding: '18px 20px',
+                        border: '3px solid var(--ink)',
                       }}>
                         {textOut}
                       </div>
@@ -184,7 +195,7 @@ export default function DecodePage() {
                         id="copy-msg"
                         onClick={() => navigator.clipboard.writeText(textOut)}
                         className="btn btn-outline btn-md"
-                        style={{ borderRadius: '8px', alignSelf: 'flex-start' }}
+                        style={{ alignSelf: 'flex-start' }}
                       >
                         Copy to clipboard
                       </button>
@@ -193,20 +204,20 @@ export default function DecodePage() {
                 )}
 
                 {imgOut !== null && (
-                  <div style={{ background: '#fff', border: '1px solid var(--border)', borderRadius: '12px', overflow: 'hidden' }}>
-                    <div style={{ padding: '18px 24px', borderBottom: '1px solid var(--border)', background: 'var(--bg-subtle)' }}>
-                      <span style={{ fontFamily: 'var(--sans)', fontSize: '15px', fontWeight: 700, color: 'var(--text-primary)', letterSpacing: '-0.02em' }}>Recovered image</span>
+                  <div className="card">
+                    <div className="card-header">
+                      <span style={{ fontFamily: 'var(--sans)', fontSize: '15px', fontWeight: 700, color: 'var(--ink)', textTransform: 'uppercase' }}>Recovered image</span>
                     </div>
                     <div style={{ padding: '20px', display: 'flex', flexDirection: 'column', gap: '14px' }}>
-                      <div style={{ borderRadius: '8px', overflow: 'hidden', border: '1px solid var(--border)' }}>
+                      <div style={{ overflow: 'hidden', border: '3px solid var(--ink)' }}>
                         <img src={imgOut} alt="Recovered" style={{ width: '100%', display: 'block' }} />
                       </div>
                       <a
                         id="download-recovered"
                         href={imgOut}
                         download="recovered.png"
-                        className="btn btn-dark btn-md"
-                        style={{ borderRadius: '8px', textDecoration: 'none', alignSelf: 'flex-start' }}
+                        className="btn btn-primary btn-md"
+                        style={{ textDecoration: 'none', alignSelf: 'flex-start' }}
                       >
                         Download image
                       </a>
@@ -221,9 +232,9 @@ export default function DecodePage() {
           <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
             <ProcessingTimeline steps={steps} title="Extraction pipeline" />
 
-            <div style={{ background: '#fff', border: '1px solid var(--border)', borderRadius: '12px', overflow: 'hidden' }}>
-              <div style={{ padding: '18px 24px', borderBottom: '1px solid var(--border)', background: 'var(--bg-subtle)' }}>
-                <span style={{ fontFamily: 'var(--sans)', fontSize: '15px', fontWeight: 700, color: 'var(--text-primary)', letterSpacing: '-0.02em' }}>Important</span>
+            <div className="card">
+              <div className="card-header">
+                <span style={{ fontFamily: 'var(--sans)', fontSize: '14px', fontWeight: 700, color: 'var(--ink)', textTransform: 'uppercase' }}>Important</span>
               </div>
               <div style={{ padding: '20px', display: 'flex', flexDirection: 'column', gap: '14px' }}>
                 {[

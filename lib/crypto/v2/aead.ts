@@ -1,13 +1,18 @@
-import { chacha20poly1305 } from '@noble/ciphers/chacha.js';
+import { chacha20poly1305, xchacha20poly1305 } from '@noble/ciphers/chacha.js';
 import { AeadAlgorithm, KEY_BYTES, NONCE_BYTES } from './types';
 
 function toBuf(arr: Uint8Array): ArrayBuffer {
   return arr.buffer.slice(arr.byteOffset, arr.byteOffset + arr.byteLength) as ArrayBuffer;
 }
 
-function assertKeyNonce(key: Uint8Array, nonce: Uint8Array): void {
+export function expectedNonceBytes(alg: AeadAlgorithm): number {
+  return alg === AeadAlgorithm.XChaCha20Poly1305 ? 24 : NONCE_BYTES;
+}
+
+function assertKeyNonce(alg: AeadAlgorithm, key: Uint8Array, nonce: Uint8Array): void {
   if (key.length !== KEY_BYTES) throw new Error('INVALID_AEAD_KEY_LENGTH');
-  if (nonce.length !== NONCE_BYTES) throw new Error('INVALID_AEAD_NONCE_LENGTH');
+  const reqNonce = expectedNonceBytes(alg);
+  if (nonce.length !== reqNonce) throw new Error('INVALID_AEAD_NONCE_LENGTH');
 }
 
 export async function aeadEncrypt(
@@ -17,7 +22,12 @@ export async function aeadEncrypt(
   plaintext: Uint8Array,
   aad?: Uint8Array
 ): Promise<Uint8Array> {
-  assertKeyNonce(key, nonce);
+  assertKeyNonce(alg, key, nonce);
+
+  if (alg === AeadAlgorithm.XChaCha20Poly1305) {
+    const cipher = xchacha20poly1305(key, nonce, aad);
+    return cipher.encrypt(plaintext);
+  }
 
   if (alg === AeadAlgorithm.ChaCha20Poly1305) {
     const cipher = chacha20poly1305(key, nonce, aad);
@@ -49,7 +59,12 @@ export async function aeadDecrypt(
   ciphertext: Uint8Array,
   aad?: Uint8Array
 ): Promise<Uint8Array> {
-  assertKeyNonce(key, nonce);
+  assertKeyNonce(alg, key, nonce);
+
+  if (alg === AeadAlgorithm.XChaCha20Poly1305) {
+    const cipher = xchacha20poly1305(key, nonce, aad);
+    return cipher.decrypt(ciphertext);
+  }
 
   if (alg === AeadAlgorithm.ChaCha20Poly1305) {
     const cipher = chacha20poly1305(key, nonce, aad);

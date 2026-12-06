@@ -1,10 +1,12 @@
 import { imageKeyedLsbTechnique } from './techniques/image-lsb';
+import { imageLsbMatchingTechnique } from './techniques/image-lsb-matching';
 import { imageAdaptiveLsbTechnique } from './techniques/image-adaptive-lsb';
 import { imageSpreadSpectrumTechnique } from './techniques/image-spread-spectrum';
 import { imageDwtTechnique } from './techniques/image-dwt';
 import { textZeroWidthTechnique } from './techniques/text-zwc';
 import { textWhitespaceTechnique } from './techniques/text-whitespace';
 import { textHomoglyphTechnique } from './techniques/text-homoglyph';
+import { textPunctuationTechnique } from './techniques/text-punctuation';
 import { audioWavLsbTechnique } from './techniques/audio-wav-lsb';
 import { audioSpreadSpectrumTechnique } from './techniques/audio-spread-spectrum';
 import { docPdfCommentTechnique } from './techniques/doc-pdf-comment';
@@ -20,12 +22,14 @@ import type {
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export const STEGO_REGISTRY: readonly StegoTechnique<any>[] = [
   imageKeyedLsbTechnique,
+  imageLsbMatchingTechnique,
   imageAdaptiveLsbTechnique,
   imageSpreadSpectrumTechnique,
   imageDwtTechnique,
   textZeroWidthTechnique,
   textWhitespaceTechnique,
   textHomoglyphTechnique,
+  textPunctuationTechnique,
   audioWavLsbTechnique,
   audioSpreadSpectrumTechnique,
   docPdfCommentTechnique,

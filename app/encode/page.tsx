@@ -5,6 +5,9 @@ import DropZone from '@/components/DropZone';
 import ProcessingTimeline from '@/components/ProcessingTimeline';
 import CapacityMeter from '@/components/CapacityMeter';
 import AnalysisPanel from '@/components/AnalysisPanel';
+import BeforeAfterSlider from '@/components/BeforeAfterSlider';
+import WorkflowStepper from '@/components/WorkflowStepper';
+import PipelineDiagram from '@/components/PipelineDiagram';
 import type { ImageInfo, ProcessStep, AnalysisData } from '@/types';
 import { encode, computeAnalysis, buildDifferenceImage, calculateCapacity } from '@/lib/steganography/lsb';
 import { fileToImageData, imageDataToPngBlob, imageDataToPngUrl, formatBytes } from '@/lib/image/utils';
@@ -104,22 +107,31 @@ export default function EncodePage() {
   return (
     <div style={{ background: 'var(--bg-subtle)', minHeight: 'calc(100vh - 60px)' }}>
       {/* Page title strip */}
-      <div style={{ background: '#fff', borderBottom: '1px solid var(--border)' }}>
-        <div style={{ maxWidth: 'var(--page-max)', margin: '0 auto', padding: '32px var(--page-px)' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '8px' }}>
-            <span style={{ fontFamily: 'var(--mono)', fontSize: '11px', fontWeight: 500, color: 'var(--text-muted)', background: 'var(--bg-muted)', padding: '3px 8px', borderRadius: '4px' }}>01</span>
+      <div style={{ background: 'var(--bg)', borderBottom: '3px solid var(--ink)' }}>
+        <div style={{ maxWidth: 'var(--page-max)', margin: '0 auto', padding: '28px var(--page-px)' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '10px' }}>
+            <span className="badge" style={{ background: 'var(--accent)', color: 'var(--ink)' }}>01 · ENCODE</span>
           </div>
-          <h1 style={{ fontFamily: 'var(--serif)', fontWeight: 800, fontOpticalSizing: 'auto', fontSize: 'clamp(32px, 5vw, 52px)', letterSpacing: '-0.04em', color: 'var(--text-primary)', lineHeight: 1.0 }}>
+          <h1 className="display" style={{ fontSize: 'clamp(32px, 5vw, 52px)', color: 'var(--ink)' }}>
             Embed a payload
           </h1>
-          <p style={{ fontFamily: 'var(--sans)', fontSize: '15px', color: 'var(--text-secondary)', marginTop: '10px' }}>
+          <p style={{ fontFamily: 'var(--sans)', fontSize: '15px', fontWeight: 500, color: 'var(--text-secondary)', marginTop: '10px' }}>
             Encrypt a message and hide it inside any image using AES-256-GCM and RGB-LSB steganography.
           </p>
+          <WorkflowStepper
+            items={[
+              { label: 'Cover', state: cover ? 'done' : 'active' },
+              { label: 'Message', state: text.trim() ? 'done' : cover ? 'active' : 'pending' },
+              { label: 'Key', state: password ? 'done' : cover && text.trim() ? 'active' : 'pending' },
+              { label: 'Output', state: done ? 'done' : cover && text.trim() && password ? 'active' : 'pending' },
+            ]}
+          />
         </div>
       </div>
 
-      <div style={{ maxWidth: 'var(--page-max)', margin: '0 auto', padding: '32px var(--page-px)' }}>
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 340px', gap: '24px', alignItems: 'start' }}>
+      <div style={{ maxWidth: 'var(--page-max)', margin: '0 auto', padding: '28px var(--page-px)', display: 'flex', flexDirection: 'column', gap: '24px' }}>
+        <PipelineDiagram steps={steps} mode="encode" />
+        <div className="workspace-grid">
 
           {/* Left column */}
           <div style={COL}>
@@ -142,6 +154,7 @@ export default function EncodePage() {
                 <span style={{ fontFamily: 'var(--mono)', fontSize: '11px', color: 'var(--text-muted)' }}>{new TextEncoder().encode(text).length} bytes</span>
               </div>
               <div style={{ padding: '20px' }}>
+                <label htmlFor="secret-text" className="sr-only">Secret message</label>
                 <textarea id="secret-text" className="input" rows={6} placeholder="Type the message you want to encrypt and hide…" value={text} onChange={e => setText(e.target.value)} />
               </div>
             </div>
@@ -153,6 +166,7 @@ export default function EncodePage() {
                 <button className="btn btn-ghost btn-sm" onClick={() => setShowPw(!showPw)} style={{ padding: '4px 8px', fontSize: '12px' }}>{showPw ? 'Hide' : 'Show'}</button>
               </div>
               <div style={{ padding: '20px', display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                <label htmlFor="main-pw" className="sr-only">Encryption password</label>
                 <input id="main-pw" type={showPw ? 'text' : 'password'} className="input" placeholder="Your encryption password — never stored" value={password} onChange={e => setPassword(e.target.value)} autoComplete="new-password" />
                 <p style={{ fontFamily: 'var(--sans)', fontSize: '12px', color: 'var(--text-muted)', lineHeight: 1.5 }}>
                   Derived using PBKDF2-SHA256 (200,000 iterations) + HKDF domain separation. The AES key and scatter seed are cryptographically independent.
@@ -204,7 +218,7 @@ export default function EncodePage() {
               </div>
             )}
 
-            <button id="embed-btn" onClick={run} disabled={busy || !cover || !text.trim() || !password} className="btn btn-dark btn-lg" style={{ borderRadius: '8px', width: '100%' }}>
+            <button id="embed-btn" onClick={run} disabled={busy || !cover || !text.trim() || !password} className="btn btn-primary btn-lg" style={{ width: '100%' }}>
               {busy ? 'Processing…' : 'Embed payload →'}
             </button>
           </div>
@@ -214,7 +228,7 @@ export default function EncodePage() {
             {cover && <CapacityMeter width={cover.width} height={cover.height} payloadBytes={payloadEst} />}
             <ProcessingTimeline steps={steps} title="Encoding pipeline" />
             {cover && cover.file.type !== 'image/png' && (
-              <div style={{ background: '#fffbf0', border: '1px solid rgba(148,104,0,0.2)', borderRadius: '8px', padding: '14px 16px' }}>
+              <div style={{ background: 'var(--warning-bg)', border: '1px solid rgba(217, 119, 6, 0.25)', borderRadius: 'var(--radius-btn)', padding: '14px 16px' }}>
                 <div style={{ fontFamily: 'var(--sans)', fontSize: '13px', fontWeight: 600, color: 'var(--warning)', marginBottom: '4px' }}>JPEG / WEBP input</div>
                 <div style={{ fontFamily: 'var(--sans)', fontSize: '12px', color: 'var(--text-muted)', lineHeight: 1.5 }}>Output will be lossless PNG regardless of input format.</div>
               </div>
@@ -232,21 +246,26 @@ export default function EncodePage() {
               <span className="badge badge-success">✓ Payload embedded</span>
             </div>
 
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
-              {/* Output preview */}
+            <div className="two-col-grid">
+              {/* Output preview + Before/After Slider */}
               <div className="card">
                 <div className="card-header">
                   <span style={{ fontFamily: 'var(--sans)', fontSize: '14px', fontWeight: 700, color: 'var(--text-primary)', letterSpacing: '-0.02em' }}>Output image</span>
+                  <span style={{ fontFamily: 'var(--mono)', fontSize: '11px', color: 'var(--text-muted)' }}>Before / After</span>
                 </div>
                 <div style={{ padding: '20px', display: 'flex', flexDirection: 'column', gap: '14px' }}>
-                  <div style={{ borderRadius: '8px', overflow: 'hidden', border: '1px solid var(--border)' }}>
-                    <img src={pngUrl} alt="Stego output" style={{ width: '100%', display: 'block' }} />
-                  </div>
+                  {origUrl ? (
+                    <BeforeAfterSlider beforeUrl={origUrl} afterUrl={pngUrl} />
+                  ) : (
+                    <div style={{ borderRadius: 'var(--radius-btn)', overflow: 'hidden', border: '1px solid var(--border)' }}>
+                      <img src={pngUrl} alt="Stego output" style={{ width: '100%', display: 'block' }} />
+                    </div>
+                  )}
                   <div style={{ display: 'flex', gap: '10px' }}>
-                    <button id="download-stego" onClick={() => { const a = document.createElement('a'); a.href = URL.createObjectURL(pngBlob!); a.download = 'stealthdrop-output.png'; a.click(); }} className="btn btn-dark btn-md" style={{ flex: 1, borderRadius: '8px' }}>
+                    <button id="download-stego" onClick={() => { const a = document.createElement('a'); a.href = URL.createObjectURL(pngBlob!); a.download = 'stealthdrop-output.png'; a.click(); }} className="btn btn-primary btn-md" style={{ flex: 1 }}>
                       Download PNG
                     </button>
-                    <button onClick={() => setShowAnalysis(!showAnalysis)} className="btn btn-outline btn-md" style={{ borderRadius: '8px' }}>
+                    <button onClick={() => setShowAnalysis(!showAnalysis)} className="btn btn-outline btn-md">
                       {showAnalysis ? 'Hide' : 'Analyze'}
                     </button>
                   </div>

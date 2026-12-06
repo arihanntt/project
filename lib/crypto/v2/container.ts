@@ -1,5 +1,5 @@
 import { deflateSync, inflateSync } from 'fflate';
-import { aeadDecrypt, aeadEncrypt } from './aead';
+import { aeadDecrypt, aeadEncrypt, expectedNonceBytes } from './aead';
 import { deriveArgon2id, hkdfExpandSha256, HKDF_LABEL_ENCRYPTION, randomBytesV2 } from './kdf';
 import {
   AeadAlgorithm,
@@ -49,12 +49,17 @@ function readU32BE(buf: Uint8Array, offset: number): number {
   );
 }
 
-export function deriveChunkNonce(baseNonce: Uint8Array, chunkIndex: number): Uint8Array {
-  const nonce = new Uint8Array(baseNonce);
+export function deriveChunkNonce(
+  baseNonce: Uint8Array,
+  chunkIndex: number,
+  targetLength = baseNonce.length
+): Uint8Array {
+  const nonce = new Uint8Array(targetLength);
+  nonce.set(baseNonce.subarray(0, Math.min(baseNonce.length, targetLength)), 0);
   const idxBytes = new Uint8Array(4);
   writeU32BE(idxBytes, 0, chunkIndex);
   for (let i = 0; i < 4; i++) {
-    nonce[NONCE_BYTES - 4 + i] ^= idxBytes[i];
+    nonce[targetLength - 4 + i] ^= idxBytes[i];
   }
   return nonce;
 }
@@ -154,7 +159,7 @@ export async function sealContainerV2(
     const end = Math.min(body.length, start + chunkSize);
     const slice = body.subarray(start, end);
     const isFinal = i === chunkCount - 1;
-    const nonce = deriveChunkNonce(baseNonce, i);
+    const nonce = deriveChunkNonce(baseNonce, i, expectedNonceBytes(alg));
     const aad = buildChunkAad(headerBytes, i, isFinal);
     const ct = await aeadEncrypt(alg, key, nonce, slice, aad);
 
@@ -260,7 +265,7 @@ export async function openContainerV2(
     pos += ctLen;
 
     const isFinal = i === header.chunkCount - 1;
-    const nonce = deriveChunkNonce(header.baseNonce, i);
+    const nonce = deriveChunkNonce(header.baseNonce, i, expectedNonceBytes(header.alg));
     const aad = buildChunkAad(headerBytes, i, isFinal);
     const pt = await aeadDecrypt(header.alg, key, nonce, ct, aad);
     plainChunks.push(pt);

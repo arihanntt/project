@@ -103,7 +103,7 @@ export default function CommandPalette() {
       style={{
         position: 'fixed',
         inset: 0,
-        background: 'rgba(10, 10, 10, 0.35)',
+        background: 'rgba(10, 10, 10, 0.55)',
         zIndex: 10000,
         display: 'flex',
         alignItems: 'flex-start',
@@ -117,14 +117,14 @@ export default function CommandPalette() {
         style={{
           width: '100%',
           maxWidth: '520px',
-          background: '#fff',
-          border: '1px solid var(--border-strong)',
-          borderRadius: '12px',
+          background: 'var(--bg)',
+          border: '3px solid var(--ink)',
+          borderRadius: '0px',
           overflow: 'hidden',
-          boxShadow: '0 20px 60px rgba(0,0,0,0.16)',
+          boxShadow: '8px 8px 0 var(--ink)',
         }}
       >
-        <div style={{ padding: '14px 16px', borderBottom: '1px solid var(--border)' }}>
+        <div style={{ padding: '14px 16px', borderBottom: '3px solid var(--ink)' }}>
           <input
             autoFocus
             type="text"
@@ -172,12 +172,13 @@ export default function CommandPalette() {
                   alignItems: 'center',
                   justifyContent: 'space-between',
                   padding: '10px 12px',
-                  borderRadius: '8px',
-                  border: 'none',
-                  background: idx === activeIdx ? 'var(--bg-muted)' : 'transparent',
+                  borderRadius: '0px',
+                  border: idx === activeIdx ? '2px solid var(--ink)' : '2px solid transparent',
+                  background: idx === activeIdx ? 'var(--accent)' : 'transparent',
                   textAlign: 'left',
                   fontSize: '14px',
-                  color: 'var(--text-primary)',
+                  fontWeight: idx === activeIdx ? 700 : 500,
+                  color: 'var(--ink)',
                 }}
               >
                 <span>{item.label}</span>

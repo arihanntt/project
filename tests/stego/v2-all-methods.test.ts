@@ -2,8 +2,10 @@ import { describe, it, expect } from 'vitest';
 import { zipSync } from 'fflate';
 import { imageSpreadSpectrumTechnique } from '@/lib/stego/techniques/image-spread-spectrum';
 import { imageDwtTechnique } from '@/lib/stego/techniques/image-dwt';
+import { imageLsbMatchingTechnique } from '@/lib/stego/techniques/image-lsb-matching';
 import { textWhitespaceTechnique } from '@/lib/stego/techniques/text-whitespace';
 import { textHomoglyphTechnique } from '@/lib/stego/techniques/text-homoglyph';
+import { textPunctuationTechnique } from '@/lib/stego/techniques/text-punctuation';
 import { audioSpreadSpectrumTechnique } from '@/lib/stego/techniques/audio-spread-spectrum';
 import { docDocxMetadataTechnique } from '@/lib/stego/techniques/doc-docx-meta';
 import { embedVideoFrameSequence, extractVideoFrameSequence } from '@/lib/stego/techniques/video-frames';
@@ -51,8 +53,8 @@ const enc = (s: string) => new TextEncoder().encode(s);
 const dec = (b: Uint8Array) => new TextDecoder().decode(b);
 
 describe('All additional steganography techniques', () => {
-  it('registers all 11 techniques in the support matrix', () => {
-    expect(getSupportMatrix().length).toBe(11);
+  it('registers all 13 techniques in the support matrix', () => {
+    expect(getSupportMatrix().length).toBe(13);
   });
 
   it('image-spread-spectrum round-trips', async () => {
@@ -121,5 +123,24 @@ describe('All additional steganography techniques', () => {
       passwords: 'vid-pw',
     });
     expect(dec(out)).toBe('Video frame seq ok');
+  });
+
+  it('image-lsb-matching (±1) round-trips', async () => {
+    const cover = makeImageCover(96, 96);
+    const { stego } = await imageLsbMatchingTechnique.embed(cover, enc('LSB-M ok'), {
+      passwords: 'pw',
+    });
+    const out = await imageLsbMatchingTechnique.extract(stego, { passwords: 'pw' });
+    expect(dec(out)).toBe('LSB-M ok');
+  });
+
+  it('text-punctuation (thin/hair space) round-trips', async () => {
+    const words = Array.from({ length: 1800 }, (_, i) => `word${i}`);
+    const cover: TextCover = { kind: 'text', text: words.join(' ') };
+    const { stego } = await textPunctuationTechnique.embed(cover, enc('Punct ok'), {
+      passwords: 'pw',
+    });
+    const out = await textPunctuationTechnique.extract(stego, { passwords: 'pw' });
+    expect(dec(out)).toBe('Punct ok');
   });
 });

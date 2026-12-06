@@ -4,6 +4,7 @@ export const CONTAINER_VERSION_V2 = 2;
 export enum AeadAlgorithm {
   Aes256Gcm = 0x01,
   ChaCha20Poly1305 = 0x02,
+  XChaCha20Poly1305 = 0x03,
 }
 
 export enum KdfAlgorithm {

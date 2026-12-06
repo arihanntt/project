@@ -69,9 +69,13 @@ export default function SharingPage() {
   const [lookupInput, setLookupInput] = useState('');
   const [recipient, setRecipient] = useState<FoundRecipient | null>(null);
   const [shareFile, setShareFile] = useState<File | null>(null);
+  const [shareAlg, setShareAlg] = useState<AeadAlgorithm>(AeadAlgorithm.Aes256Gcm);
+  const [shareSecretNote, setShareSecretNote] = useState('');
   const [expiryHours, setExpiryHours] = useState('168');
   const [incoming, setIncoming] = useState<IncomingShareRow[]>([]);
   const [outgoing, setOutgoing] = useState<OutgoingShareRow[]>([]);
+  const [revealedSecret, setRevealedSecret] = useState<{ filename: string; secretNote: string } | null>(null);
+  const [copiedSecret, setCopiedSecret] = useState(false);
 
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
@@ -214,20 +218,29 @@ export default function SharingPage() {
       const fileBytes = new Uint8Array(await shareFile.arrayBuffer());
       const dek = randomBytesV2(32);
 
-      // Encrypt file payload with fresh 256-bit DEK
+      const metaJson = JSON.stringify({
+        name: shareFile.name,
+        ...(shareSecretNote.trim() ? { secretNote: shareSecretNote.trim() } : {}),
+      });
+      const metaBytes = new TextEncoder().encode(metaJson);
+      if (metaBytes.length > 1900) {
+        throw new Error('Attached password/note + filename is too long (max ~1,800 characters).');
+      }
+
+      // Encrypt file payload with fresh 256-bit DEK using user's chosen cipher
       const { container } = await sealContainerV2(fileBytes, {
-        alg: AeadAlgorithm.Aes256Gcm,
+        alg: shareAlg,
         compress: true,
         dek,
       });
 
-      // Encrypt filename metadata with DEK (12-byte nonce + AES-GCM ciphertext)
+      // Encrypt filename + optional password/secret note with DEK (12-byte nonce + AES-GCM ciphertext)
       const nameNonce = randomBytesV2(12);
       const encNameCt = await aeadEncrypt(
         AeadAlgorithm.Aes256Gcm,
         dek,
         nameNonce,
-        new TextEncoder().encode(shareFile.name)
+        metaBytes
       );
       const encNameBlob = new Uint8Array(12 + encNameCt.length);
       encNameBlob.set(nameNonce, 0);
@@ -290,10 +303,17 @@ export default function SharingPage() {
       });
       if (rErr) throw rErr;
 
+      const sentWithNote = Boolean(shareSecretNote.trim());
+      const targetUsername = recipient.username;
       setShareFile(null);
+      setShareSecretNote('');
       setRecipient(null);
       setLookupInput('');
-      setNotice(`Encrypted and sent to @${recipient.username}!`);
+      setNotice(
+        sentWithNote
+          ? `Encrypted and sent file + secret note to @${targetUsername}!`
+          : `Encrypted and sent to @${targetUsername}!`
+      );
       await refreshServerShares();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to send encrypted share.');
@@ -326,8 +346,9 @@ export default function SharingPage() {
       const containerBytes = new Uint8Array(await blob.arrayBuffer());
       const { plaintext } = await openContainerV2(containerBytes, { dek });
 
-      // Decrypt filename if available
+      // Decrypt filename + optional secret note if available
       let filename = `shared-${row.file_id.slice(0, 8)}.bin`;
+      let secretNote: string | null = null;
       const { data: metaRow } = await supabase
         .from('file_metadata')
         .select('encrypted_name')
@@ -341,7 +362,20 @@ export default function SharingPage() {
           nameBytes.subarray(0, 12),
           nameBytes.subarray(12)
         );
-        filename = new TextDecoder().decode(namePlain);
+        const decodedMeta = new TextDecoder().decode(namePlain);
+        try {
+          const parsed = JSON.parse(decodedMeta) as { name?: string; secretNote?: string };
+          if (parsed && typeof parsed.name === 'string') {
+            filename = parsed.name;
+            if (typeof parsed.secretNote === 'string' && parsed.secretNote.length > 0) {
+              secretNote = parsed.secretNote;
+            }
+          } else {
+            filename = decodedMeta;
+          }
+        } catch {
+          filename = decodedMeta;
+        }
       }
 
       const url = URL.createObjectURL(new Blob([new Uint8Array(plaintext)]));
@@ -350,6 +384,14 @@ export default function SharingPage() {
       a.download = filename;
       a.click();
       URL.revokeObjectURL(url);
+      if (secretNote) {
+        setRevealedSecret({ filename, secretNote });
+        setCopiedSecret(false);
+        setNotice(`Decrypted ${filename} — attached password/note unlocked below.`);
+      } else {
+        setRevealedSecret(null);
+        setNotice(`Decrypted & downloaded ${filename}.`);
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to decrypt shared file.');
     } finally {
@@ -515,13 +557,47 @@ export default function SharingPage() {
                     <input id="share-file-inp" type="file" required onChange={(e) => setShareFile(e.target.files?.[0] ?? null)} />
                   </div>
 
-                  <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
-                    <label className="field-label" htmlFor="share-exp" style={{ marginBottom: 0 }}>Expires in:</label>
-                    <select id="share-exp" value={expiryHours} onChange={(e) => setExpiryHours(e.target.value)} className="input" style={{ width: 'auto', padding: '6px 10px', fontSize: '12px' }}>
-                      <option value="24">24 hours</option>
-                      <option value="168">7 days</option>
-                      <option value="720">30 days</option>
-                    </select>
+                  <div>
+                    <label className="field-label" htmlFor="share-secret-note">
+                      Attach password or secret note (optional, E2EE)
+                    </label>
+                    <input
+                      id="share-secret-note"
+                      type="text"
+                      className="input"
+                      value={shareSecretNote}
+                      onChange={(e) => setShareSecretNote(e.target.value)}
+                      placeholder="e.g. Archive password, PIN, or short note for recipient"
+                      maxLength={1500}
+                    />
+                    <span style={{ display: 'block', fontSize: '11px', color: 'var(--text-muted)', marginTop: '4px' }}>
+                      Encrypted inside the recipient-locked envelope — the server never sees it.
+                    </span>
+                  </div>
+
+                  <div style={{ display: 'flex', gap: '12px', alignItems: 'center', flexWrap: 'wrap' }}>
+                    <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+                      <label className="field-label" htmlFor="share-alg" style={{ marginBottom: 0 }}>Cipher:</label>
+                      <select
+                        id="share-alg"
+                        value={shareAlg}
+                        onChange={(e) => setShareAlg(Number(e.target.value) as AeadAlgorithm)}
+                        className="input"
+                        style={{ width: 'auto', padding: '6px 10px', fontSize: '12px' }}
+                      >
+                        <option value={AeadAlgorithm.Aes256Gcm}>AES-256-GCM</option>
+                        <option value={AeadAlgorithm.ChaCha20Poly1305}>ChaCha20-Poly1305</option>
+                        <option value={AeadAlgorithm.XChaCha20Poly1305}>XChaCha20-Poly1305 (24B nonce)</option>
+                      </select>
+                    </div>
+                    <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+                      <label className="field-label" htmlFor="share-exp" style={{ marginBottom: 0 }}>Expires in:</label>
+                      <select id="share-exp" value={expiryHours} onChange={(e) => setExpiryHours(e.target.value)} className="input" style={{ width: 'auto', padding: '6px 10px', fontSize: '12px' }}>
+                        <option value="24">24 hours</option>
+                        <option value="168">7 days</option>
+                        <option value="720">30 days</option>
+                      </select>
+                    </div>
                   </div>
 
                   <button type="submit" disabled={busy || !recipient.x25519_pub || !shareFile} className="btn btn-dark btn-lg">
@@ -549,8 +625,42 @@ export default function SharingPage() {
               )}
             </div>
             <div style={{ padding: '16px', display: 'flex', flexDirection: 'column', gap: '10px' }}>
+              {revealedSecret && (
+                <div style={{ padding: '14px', border: '1px solid var(--navy-900)', borderRadius: 'var(--radius-btn)', background: 'var(--bg-subtle)', display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px' }}>
+                    <span className="label-caps" style={{ color: 'var(--text-primary)' }}>
+                      Attached Password / Secret Note · {revealedSecret.filename}
+                    </span>
+                    <button
+                      type="button"
+                      className="btn btn-ghost btn-sm"
+                      onClick={() => setRevealedSecret(null)}
+                    >
+                      Dismiss
+                    </button>
+                  </div>
+                  <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
+                    <code style={{ flex: 1, fontFamily: 'var(--mono)', fontSize: '13px', padding: '8px 10px', background: 'var(--bg)', border: '1px solid var(--border)', borderRadius: 'var(--radius-btn)', wordBreak: 'break-all' }}>
+                      {revealedSecret.secretNote}
+                    </code>
+                    <button
+                      type="button"
+                      className="btn btn-dark btn-sm"
+                      onClick={() => {
+                        navigator.clipboard?.writeText(revealedSecret.secretNote);
+                        setCopiedSecret(true);
+                      }}
+                    >
+                      {copiedSecret ? 'Copied' : 'Copy'}
+                    </button>
+                  </div>
+                </div>
+              )}
               {incoming.length === 0 ? (
-                <p style={{ fontSize: '13px', color: 'var(--text-muted)' }}>No encrypted files shared with you yet.</p>
+                <div className="empty-state">
+                  <strong style={{ color: 'var(--text-primary)', fontSize: '14px' }}>No incoming encrypted shares</strong>
+                  <span style={{ fontSize: '13px' }}>Files shared with your @username will appear here once sent.</span>
+                </div>
               ) : (
                 incoming.map((row) => (
                   <div key={row.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '12px', border: '1px solid var(--border)', borderRadius: '8px', gap: '10px', flexWrap: 'wrap' }}>
