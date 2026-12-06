@@ -1,11 +1,15 @@
 import type { NextConfig } from "next";
 
+const isStaticLocalOnly = process.env.STEALTHDROP_STATIC_EXPORT === "1";
+
 const nextConfig: NextConfig = {
-  // GitHub Pages static export
-  output: "export",
-  // Repo is hosted at github.com/arihanntt/project → base path is /project
-  basePath: "/project",
-  assetPrefix: "/project/",
+  ...(isStaticLocalOnly
+    ? {
+        output: "export",
+        basePath: "/project",
+        assetPrefix: "/project/",
+      }
+    : {}),
   // Allow large image processing in browser (no server-side image optimization needed)
   images: {
     unoptimized: true,

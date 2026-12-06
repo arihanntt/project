@@ -37,8 +37,8 @@
   --mono:  'JetBrains Mono', 'Courier New', monospace;
 
   /* ── Spacing ──────────────────────────── */
-  --page-px: 48px;
-  --page-max: 1280px;
+  --page-px: clamp(16px, 3vw, 32px);
+  --page-max: 1220px;
   --radius:  6px;
 }
 
@@ -49,9 +49,9 @@ body {
   background: var(--bg);
   color: var(--text-primary);
   font-family: var(--sans);
-  font-size: 15px;
-  line-height: 1.55;
-  padding-top: 96px;
+  font-size: 14px;
+  line-height: 1.5;
+  padding-top: 60px;
 }
 
 /* ─── Grain overlay (very subtle on white) ─────────────────── */
@@ -100,7 +100,7 @@ body::after {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 18px 24px;
+  padding: 12px 18px;
   border-bottom: 1px solid var(--border);
   background: var(--bg-subtle);
 }
@@ -110,14 +110,14 @@ button { font-family: var(--sans); cursor: pointer; }
 
 .btn {
   display: inline-flex; align-items: center; justify-content: center;
-  gap: 8px; border-radius: 6px; font-family: var(--sans);
+  gap: 6px; border-radius: 6px; font-family: var(--sans);
   font-weight: 600; letter-spacing: -0.01em; cursor: pointer;
   transition: all 0.15s ease; text-decoration: none; white-space: nowrap;
   border: none; outline: none;
 }
-.btn-lg { padding: 14px 28px; font-size: 15px; }
-.btn-md { padding: 11px 20px; font-size: 14px; }
-.btn-sm { padding: 8px 14px; font-size: 13px; }
+.btn-lg { padding: 10px 20px; font-size: 14px; }
+.btn-md { padding: 8px 14px; font-size: 13px; }
+.btn-sm { padding: 6px 10px; font-size: 12px; }
 
 .btn-dark {
   background: var(--text-primary);
@@ -156,15 +156,15 @@ button { font-family: var(--sans); cursor: pointer; }
   width: 100%;
   background: var(--bg);
   color: var(--text-primary);
-  border: 2px solid var(--border-strong);
-  border-radius: 8px;
-  padding: 12px 14px;
+  border: 1.5px solid var(--border-strong);
+  border-radius: 7px;
+  padding: 9px 12px;
   font-family: var(--sans);
-  font-size: 15px;
+  font-size: 14px;
   outline: none;
   transition: border-color 0.15s, box-shadow 0.15s;
   resize: none;
-  line-height: 1.5;
+  line-height: 1.45;
 }
 .input:focus {
   border-color: var(--text-primary);

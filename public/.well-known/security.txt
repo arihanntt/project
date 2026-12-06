@@ -1,0 +1,5 @@
+# StealthDrop Secure — security.txt (RFC 9116)
+Contact: https://github.com/arihanntt/project/security/advisories/new
+Preferred-Languages: en, hi
+Canonical: /.well-known/security.txt
+Policy: /SECURITY.md

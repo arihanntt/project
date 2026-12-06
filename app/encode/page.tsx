@@ -172,7 +172,8 @@ export default function EncodePage() {
               </button>
               {advanced && (
                 <div style={{ padding: '20px', display: 'flex', flexDirection: 'column', gap: '20px' }} className="fade-up">
-                  <label className="toggle">
+                  <div role="note" style={{ background: 'var(--warning-bg)', border: '1px solid var(--warning)', borderRadius: '6px', padding: '12px 14px', fontFamily: 'var(--sans)', fontSize: '12px', lineHeight: 1.5, color: 'var(--warning)' }}><strong>EXPERIMENTAL — not reliable deniability.</strong> In the current version only the real password can locate the hidden data, so the decoy password will not reveal the decoy message. Payload headers are also unencrypted, so two payloads are detectable. Do not rely on this mode. A redesigned decoy mode is planned.</div>
+                   <label className="toggle">
                     <input type="checkbox" checked={decoy} onChange={e => setDecoy(e.target.checked)} id="decoy-toggle" />
                     <div className="toggle-track" />
                     <div>
